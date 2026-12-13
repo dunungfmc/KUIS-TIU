@@ -86,9 +86,9 @@
       </nav>
 
       <!-- Cloud Status Pill -->
-      <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+      <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
         <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="cloud-status-text">Server Multi-Perangkat Aktif</span>
+        <span id="cloud-status-text">Terhubung ke Cloud Google Sheets (Live)</span>
       </div>
     </div>
   </header>
@@ -194,9 +194,9 @@
               <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">
                 Papan Peringkat (Leaderboard) - Top 5
               </h3>
-              <p class="text-xs text-slate-500 mt-0.5">Skor Tertinggi &rarr; Durasi Tercepat (Live)</p>
+              <p id="mini-lb-subtitle" class="text-xs text-slate-500 mt-0.5">Skor Tertinggi &rarr; Durasi Tercepat (Live)</p>
             </div>
-            <button onclick="fetchCloudData(true)" title="Muat Ulang Peringkat"
+            <button onclick="refreshLeaderboardData(true)" title="Muat Ulang Peringkat"
               class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
               🔄 Refresh
             </button>
@@ -341,9 +341,9 @@
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="fetchCloudData(true)"
+            <button onclick="refreshLeaderboardData(true)"
               class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5">
-              <span>🔄</span> <span>Perbarui Peringkat</span>
+              <span>🔄</span> <span>Perbarui Data</span>
             </button>
           </div>
         </div>
@@ -386,19 +386,35 @@
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Monitoring &amp; Rekapitulasi Hasil Siswa</h2>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="fetchCloudData(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
-              🔄 Refresh Live
+            <button onclick="refreshLeaderboardData(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+              🔄 Sinkronkan Data
             </button>
             <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
               📥 Unduh Excel (CSV)
             </button>
-            <button onclick="resetCloudDatabase()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">
-              🗑️ Reset Semua Data Sesi
+            <button onclick="clearLocalData()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">
+              🗑️ Hapus Cache Lokal
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-6">
+        <!-- Google Sheets Cloud Configuration Box -->
+        <div class="my-6 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">🔗 Status Database Cloud (Google Sheets Web App URL)</h3>
+            <span id="teacher-cloud-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Aktif &amp; Terhubung</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="gas-url-input" type="url"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <button onclick="saveGasUrl()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
+              Simpan &amp; Muat Ulang
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats Summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-xs text-slate-500 font-bold">Total Peserta Selesai</div>
             <div id="stat-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
@@ -417,6 +433,7 @@
           </div>
         </div>
 
+        <!-- Teacher Table -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
@@ -448,7 +465,7 @@
   <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
       <h3 class="text-lg font-extrabold text-slate-900">Akses Panel Pengajar</h3>
-      <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan PIN Pengajar untuk membuka rekapitulasi &amp; unduhan nilai (PIN Default: <b>2026</b>).</p>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Masukkan PIN Pengajar untuk membuka rekapitulasi dan pengaturan server cloud (PIN Default: <b>2026</b>).</p>
       <input id="pin-input" type="password" maxlength="10" placeholder="Masukkan PIN..."
         onkeydown="if(event.key==='Enter') verifyPin()"
         class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest mb-4 focus:outline-none focus:ring-2 focus:ring-amber-400" />
@@ -461,11 +478,9 @@
 
   <script>
     // =========================================================================
-    // SERVER CLOUD MULTI-PERANGKAT OTOMATIS (TANPA PERLU SETUP MANUAL)
+    // URL GOOGLE APPS SCRIPT SUDAH TERTANAM PERMANEN
     // =========================================================================
-    const CLOUD_BUCKET_URL = "https://kvdb.io/A2x8FarduTIU2026LiveDb/scores_v1";
-    const STORAGE_KEY_LOCAL = "bimbel_fardu_tiu_local_v4";
-    const TEACHER_PIN = "2026";
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzhAFviDGkTCJ3zXvWXSRrg9kU1kaxsZRxPRGykq0Rx9ZeS-OUvto5Kkp_C-dNGIWgc7Q/exec";
 
     // =========================================================================
     // BANK SOAL TIU BERHITUNG CEPAT & ALJABAR DASAR (10 SOAL HOTS TA 2026)
@@ -585,8 +600,12 @@
     ];
 
     // =========================================================================
-    // STATE & CLOUD SYNC ENGINE
+    // STATE MANAGEMENT
     // =========================================================================
+    const STORAGE_KEY_RESULTS = 'bimbel_fardu_tiu_results_v5';
+    const STORAGE_KEY_GAS_URL = 'bimbel_fardu_gas_url_v5';
+    const TEACHER_PIN = '2026';
+
     let studentName = '';
     let studentClass = '';
     let currentQIndex = 0;
@@ -598,18 +617,53 @@
     let lastSubmittedId = null;
     let allResults = [];
 
-    function loadLocal() {
+    function getGasUrl() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramDb = urlParams.get('db');
+      if (paramDb && paramDb.startsWith('https://script.google.com/')) {
+        localStorage.setItem(STORAGE_KEY_GAS_URL, paramDb);
+        return paramDb;
+      }
+      return localStorage.getItem(STORAGE_KEY_GAS_URL) || DEFAULT_GAS_URL;
+    }
+
+    function updateCloudIndicator(isConnected = true) {
+      const url = getGasUrl();
+      const dot = document.getElementById('cloud-dot');
+      const txt = document.getElementById('cloud-status-text');
+      const teacherBadge = document.getElementById('teacher-cloud-badge');
+      const urlInput = document.getElementById('gas-url-input');
+
+      if (urlInput && url) urlInput.value = url;
+
+      if (url && isConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        txt.textContent = 'Terhubung ke Cloud Google Sheets (Live)';
+        if (teacherBadge) {
+          teacherBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+          teacherBadge.textContent = 'Aktif & Terhubung';
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        txt.textContent = 'Sinkronisasi Jaringan...';
+      }
+    }
+
+    // =========================================================================
+    // DATA SYNC (GOOGLE SHEETS + LOCAL FALLBACK)
+    // =========================================================================
+    function loadLocalResults() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_LOCAL);
+        const raw = localStorage.getItem(STORAGE_KEY_RESULTS);
         return raw ? JSON.parse(raw) : [];
       } catch (e) {
         return [];
       }
     }
 
-    function saveLocal(list) {
+    function saveLocalResults(list) {
       try {
-        localStorage.setItem(STORAGE_KEY_LOCAL, JSON.stringify(list));
+        localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(list));
       } catch (e) {}
     }
 
@@ -617,108 +671,74 @@
       return [...list].sort((a, b) => {
         if (Number(b.score) !== Number(a.score)) return Number(b.score) - Number(a.score);
         if (Number(a.durationSec) !== Number(b.durationSec)) return Number(a.durationSec) - Number(b.durationSec);
-        return (a.timestamp || 0) - (b.timestamp || 0);
+        return (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
       });
     }
 
-    function mergeUnique(listA, listB) {
-      const map = new Map();
-      [...listA, ...listB].forEach(item => {
-        if (item && item.id) map.set(String(item.id), item);
-      });
-      return Array.from(map.values());
-    }
+    async function refreshLeaderboardData() {
+      const localList = loadLocalResults();
+      const gasUrl = getGasUrl();
 
-    async function fetchCloudData() {
-      const localList = loadLocal();
+      if (!gasUrl) {
+        allResults = sortLeaderboard(localList);
+        renderLeaderboardViews();
+        renderTeacherDashboard();
+        return;
+      }
+
       try {
         const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(CLOUD_BUCKET_URL + "?t=" + Date.now(), {
-          method: "GET",
+        const tid = setTimeout(() => controller.abort(), 8000);
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(gasUrl + sep + 'action=get&t=' + Date.now(), {
+          method: 'GET',
+          redirect: 'follow',
           signal: controller.signal
         });
         clearTimeout(tid);
-
-        if (res.ok) {
-          const text = await res.text();
-          if (text) {
-            const parsed = JSON.parse(text);
-            if (Array.isArray(parsed)) {
-              const merged = mergeUnique(parsed, localList);
-              allResults = sortLeaderboard(merged);
-              saveLocal(allResults);
-              updateCloudStatus(true);
-              renderLeaderboardViews();
-              renderTeacherDashboard();
-              return;
-            }
-          }
-        } else if (res.status === 404) {
-          // Bucket not initialized yet
-          updateCloudStatus(true);
+        const json = await res.json();
+        if (json && Array.isArray(json.data)) {
+          const cloudIds = new Set(json.data.map(item => String(item.id)));
+          const unsynced = localList.filter(item => !cloudIds.has(String(item.id)));
+          const merged = [...json.data, ...unsynced];
+          allResults = sortLeaderboard(merged);
+          saveLocalResults(allResults);
+          updateCloudIndicator(true);
+        } else {
+          allResults = sortLeaderboard(localList);
         }
       } catch (err) {
-        updateCloudStatus(false);
+        allResults = sortLeaderboard(localList);
+        updateCloudIndicator(false);
       }
 
-      allResults = sortLeaderboard(localList);
       renderLeaderboardViews();
       renderTeacherDashboard();
     }
 
-    async function pushRecordToCloud(newRecord) {
-      const localList = loadLocal();
-      const updatedLocal = mergeUnique(localList, [newRecord]);
-      saveLocal(updatedLocal);
-      allResults = sortLeaderboard(updatedLocal);
-
+    async function pushResultToCloud(record) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return { ok: false };
       try {
-        // Fetch latest remote list first so we don't overwrite concurrent submissions
-        let remoteList = [];
-        const getRes = await fetch(CLOUD_BUCKET_URL + "?t=" + Date.now());
-        if (getRes.ok) {
-          const txt = await getRes.text();
-          if (txt) {
-            const parsed = JSON.parse(txt);
-            if (Array.isArray(parsed)) remoteList = parsed;
-          }
-        }
-
-        const combined = sortLeaderboard(mergeUnique(remoteList, updatedLocal));
-        const putRes = await fetch(CLOUD_BUCKET_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(combined)
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 9000);
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'submit', record }),
+          signal: controller.signal
         });
-
-        if (putRes.ok) {
-          allResults = combined;
-          saveLocal(combined);
-          updateCloudStatus(true);
-          return true;
-        }
+        clearTimeout(tid);
+        const data = await res.json();
+        return { ok: data && data.status === 'success' };
       } catch (e) {
-        updateCloudStatus(false);
-      }
-      return false;
-    }
-
-    function updateCloudStatus(isOnline) {
-      const dot = document.getElementById('cloud-dot');
-      const txt = document.getElementById('cloud-status-text');
-      if (!dot || !txt) return;
-      if (isOnline) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        txt.textContent = 'Server Multi-Perangkat Aktif';
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        txt.textContent = 'Mode Cadangan Lokal';
+        return { ok: false };
       }
     }
 
     // =========================================================================
-    // NAVIGATION & UI
+    // NAVIGATION & UI HELPERS
     // =========================================================================
     function switchView(viewName) {
       ['home', 'exam', 'result', 'leaderboard', 'teacher'].forEach(v => {
@@ -732,13 +752,13 @@
       });
       if (viewName === 'home') {
         document.getElementById('nav-home').className = 'px-3 py-2 rounded-lg text-slate-900 bg-amber-100/80 flex items-center gap-1.5 transition';
-        fetchCloudData();
+        refreshLeaderboardData();
       } else if (viewName === 'leaderboard') {
         document.getElementById('nav-leaderboard').className = 'px-3 py-2 rounded-lg text-slate-900 bg-amber-100/80 flex items-center gap-1.5 transition';
-        fetchCloudData();
+        refreshLeaderboardData();
       } else if (viewName === 'teacher') {
         document.getElementById('nav-teacher').className = 'px-3 py-2 rounded-lg text-slate-900 bg-amber-100/80 flex items-center gap-1.5 transition';
-        fetchCloudData();
+        refreshLeaderboardData();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -756,8 +776,9 @@
     }
 
     function formatSeconds(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
+      const sTotal = Number(sec) || 0;
+      const m = Math.floor(sTotal / 60);
+      const s = sTotal % 60;
       return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
     }
 
@@ -942,7 +963,7 @@
         day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
       });
 
-      const recordId = 'FD-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+      const recordId = 'FD-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
       lastSubmittedId = recordId;
 
       const record = {
@@ -958,6 +979,11 @@
         timestamp: Date.now()
       };
 
+      const currentLocal = loadLocalResults();
+      currentLocal.push(record);
+      saveLocalResults(currentLocal);
+      allResults = sortLeaderboard(currentLocal);
+
       document.getElementById('res-student-name').textContent = studentName;
       document.getElementById('res-student-class').textContent = studentClass;
       document.getElementById('res-score').textContent = totalScore;
@@ -970,18 +996,17 @@
 
       const syncEl = document.getElementById('sync-feedback');
       syncEl.className = 'text-xs font-semibold text-slate-600 mb-5';
-      syncEl.textContent = '⏳ Mengirim skor Anda ke Papan Peringkat Online...';
+      syncEl.textContent = '⏳ Mengirim skor ke Google Sheets & Leaderboard Online...';
 
-      const ok = await pushRecordToCloud(record);
-      if (ok) {
+      const res = await pushResultToCloud(record);
+      if (res.ok) {
         syncEl.className = 'text-xs font-bold text-emerald-700 mb-5';
-        syncEl.textContent = '✅ Skor Anda berhasil terunggah ke Leaderboard Online & dapat dilihat seluruh peserta!';
+        syncEl.textContent = '✅ Skor Anda berhasil terunggah ke Google Sheets & dapat dilihat seluruh peserta di Leaderboard!';
+        await refreshLeaderboardData();
       } else {
         syncEl.className = 'text-xs font-semibold text-amber-700 mb-5';
-        syncEl.textContent = '⚠️ Tersimpan di perangkat ini (sinyal seluler sibuk, tekan Refresh di Leaderboard beberapa detik lagi).';
+        syncEl.textContent = '⚠️ Tersimpan di perangkat ini (sinyal seluler sibuk atau izin akses Apps Script belum diset ke "Siapa saja / Anyone").';
       }
-      renderLeaderboardViews();
-      renderTeacherDashboard();
     }
 
     function renderReviewList() {
@@ -1070,7 +1095,7 @@
 
       const rankedList = allResults.map((item, idx) => ({ ...item, rank: idx + 1 }));
       const filteredList = rankedList.filter(item => {
-        const matchSearch = item.name.toLowerCase().includes(searchQ);
+        const matchSearch = String(item.name || '').toLowerCase().includes(searchQ);
         const matchClass = selectedClass === 'ALL' || item.className === selectedClass;
         return matchSearch && matchClass;
       });
@@ -1125,7 +1150,7 @@
     }
 
     // =========================================================================
-    // TEACHER DASHBOARD
+    // TEACHER DASHBOARD & SETTINGS
     // =========================================================================
     function openTeacherModal() {
       document.getElementById('pin-modal').classList.remove('hidden');
@@ -1145,6 +1170,22 @@
       } else {
         alert('PIN Pengajar salah! Gunakan PIN default: 2026');
       }
+    }
+
+    function saveGasUrl() {
+      const input = document.getElementById('gas-url-input').value.trim();
+      if (input && !input.startsWith('https://script.google.com/')) {
+        alert('URL harus diawali dengan https://script.google.com/macros/s/...');
+        return;
+      }
+      if (input) {
+        localStorage.setItem(STORAGE_KEY_GAS_URL, input);
+        alert('URL Google Sheets berhasil diperbarui! Memuat data dari server...');
+      } else {
+        localStorage.removeItem(STORAGE_KEY_GAS_URL);
+      }
+      updateCloudIndicator(true);
+      refreshLeaderboardData();
     }
 
     function renderTeacherDashboard() {
@@ -1207,20 +1248,11 @@
       document.body.removeChild(link);
     }
 
-    async function resetCloudDatabase() {
-      if (!confirm('PERINGATAN: Hapus seluruh data nilai peserta pada sesi ini agar papan peringkat kembali kosong (0)?')) return;
-      localStorage.removeItem(STORAGE_KEY_LOCAL);
-      allResults = [];
-      try {
-        await fetch(CLOUD_BUCKET_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify([])
-        });
-      } catch (e) {}
-      renderLeaderboardViews();
-      renderTeacherDashboard();
-      alert('Seluruh data sesi berhasil direset menjadi kosong.');
+    function clearLocalData() {
+      if (confirm('Hapus cache data lokal di browser ini? (Data yang sudah masuk di Google Sheets tidak akan terhapus).')) {
+        localStorage.removeItem(STORAGE_KEY_RESULTS);
+        refreshLeaderboardData();
+      }
     }
 
     function escapeHtml(str) {
@@ -1234,10 +1266,11 @@
     // =========================================================================
     // INIT & AUTO-REFRESH EVERY 15 SECONDS
     // =========================================================================
-    fetchCloudData();
+    updateCloudIndicator(true);
+    refreshLeaderboardData();
     setInterval(() => {
       if (document.getElementById('view-exam').classList.contains('hidden')) {
-        fetchCloudData();
+        refreshLeaderboardData();
       }
     }, 15000);
   </script>
